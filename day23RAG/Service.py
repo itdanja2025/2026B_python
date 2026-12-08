@@ -34,7 +34,7 @@ def ingest_doc( content ) :
     # # py: 연결Conn -> 조작cursor
     with conn.cursor() as cur : 
         # cur.executemany( SQL , [ (값,값),(값,값)] ) # execute( SQL, ( 값 ) )
-        cur.executemany( "insert into rag_chunks(chunk_no,content,embedding)values( %s %s %s )",
+        cur.executemany( "insert into rag_chunks(chunk_no,content,embedding)values( %s, %s, %s )",
                         [ (i+1, chunks[i] , vectors[i]) for i in range( len(chunks ))] )
     conn.commit() # SQL 실행 완료 
     # 5. 벡터 DB 연결 종료 
