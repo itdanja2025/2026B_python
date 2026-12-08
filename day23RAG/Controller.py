@@ -2,7 +2,12 @@ from fastapi import APIRouter
 router = APIRouter() # 라우터 객체 
 # 서비스 메소드 가져오기 
 from Service import (
-    ingest_doc,search_chunks)
+    ingest_doc, search_chunks, rag_gemini)
+
+# 3) 질문 -> 청크 유사도 -> LLM API REST
+@router.post("/rag")
+async def rag( body: dict ) :
+    return rag_gemini( body['contents'] )
 
 # 2) 질문 -> 청크 유사도 조회 REST 
 @router.post("/search")
