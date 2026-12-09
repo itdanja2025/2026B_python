@@ -51,11 +51,6 @@ def rag_gemini( contents ) :
     answer = response.content[0]['text']               # LLM 답변 , response.content[0]['text']
     return {'질문' : contents , '답변':answer , '참고문서' : results }
 
-
-
-
-
-
 # 2) 유사도 조회 
 def search_chunks( contents ) :
     # 0) 질문은 하나라서 2차원리스트 전달하고 1개만 받는다.
@@ -98,3 +93,26 @@ def ingest_doc( content ) :
     conn.close()
     return { "저장건수" : len(chunks) }
 
+#4) 파이프라인 만들기
+# 프롬프트 -> LLM -> 파싱 
+# 설치: pip install langchain_core
+# 1) 프롬프트 : 시스템 과 질문 구분 하는 템플릿 지원 
+from langchain_core.prompts import ChatPromptTemplate
+# ChatPromptTemplate.from_messages([('system','AI해야할것'),('human','질문')])
+rag_prompt =ChatPromptTemplate.from_messages([
+    ("system","아래 [참고 문서] 만을 근거로 사용자의 [질문] 에 정확하게 답변한다.참고 문서에 없는 내용은 추측하지 말고 '제공된 문서에서 관련 정보를 찾을 수 없습니다'라고 답변한다.[참고 문서] {content_text}"),
+    ("human","{contents}")
+])
+# 2) 체인 순서 정하기 , 프롬프트 -> LLM -> 파싱(StrOutputParser)
+from langchain_core.output_parsers import StrOutputParser 
+lang_chain = rag_prompt | LLM | StrOutputParser()
+# 4) 
+def rag_chain( contents ):
+    results = search_chunks( contents ) # 1. 질문에 따른 유사도한 청크 찾기
+    content_text = "" # 2.여러개 청크 들을 한문장(하나의 프롬프트) 으로 만들기
+    for r in results :
+        content_text += f'-[청크 {r['청크번호']} 유사도:{r['유사도']} 원문:{r['원문']} ] \n'
+    # 3. 3-3) 4 와 다르게 체인 사용
+    answer = lang_chain.invoke( { 'content_text' : content_text , 'contents': contents } )
+    # 4. 결과
+    return {'질문' : contents , '답변':answer , '참고문서' : results }
