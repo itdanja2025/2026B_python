@@ -121,7 +121,7 @@ def rag_chain( contents ):
 from langchain_core.tools import tool # 랭그래프(에이전트) 에서 제공 하는 기능/도구
 # 5-1) 도구1 # LLM이 사용 가능 하도록 다양한 함수/기능 제공 / MCP( 다른 서버 연결 )
 @tool 
-def search_rag( contents ) :
+def search_rag( contents:str ) :
     # 중요!!! , """ LLM 이 해당 tool(도구) 사용 해야하는 판단 근거 설명"""
     """사내 규정, 사내 보안 수칙, 교환 및 반품 정책, 배송 안내 등 내부 문서를 검색할 때 사용합니다."""
     results = search_chunks( contents ) # 1. LLM 참고할 유사한 청크 찾기 
@@ -134,7 +134,7 @@ def search_rag( contents ) :
     return content_text 
 
 @tool
-def shipping_fee( order_amount , island  ) :
+def shipping_fee( order_amount:int , island:bool  ) :
     """주문 금액(order_amount)과 제주/도서산간 여부(island)를 받아 최종 배송비 계산할 때 사용합니다."""
     base_fee = 0 if order_amount >= 50000 else 3000
     extra_fee = 3000 if island else 0 
@@ -176,6 +176,13 @@ def rag_agent( contents ) :
     # 5-2) 에서 정의한 그래프 플로우 가지고 LLM 시작 
     # agent_graph.invoke( {"messages" : [HumanMessage(content= 사용자의프롬프트 )] } )
     result = agent_graph.invoke( 
-        {"messages" : [HumanMessage(content= contents )] } 
+        {"messages" : [HumanMessage(content= contents )] }, # 사용자 질문/프롬프트 최소 실행
+        config={"recursion_limit" : 10 } # 에이전트가 툴 사용하는 반복 수 제한 5 ~ 10
     )
-    return result 
+    # 에이전트 여러번 실행 가능 하므로 [-1] 마지막의 답변만 반환 
+    answer = result['messages'][-1].content
+    if isinstance( answer , list ) : # 해당 하는 답변이 리스트 타입 이면  
+        answer = answer[0]['text']  # 첫번째 요소의 답변 꺼내기 
+    return answer 
+# 실행확인 : 도커에서 PGVECTOR 실행
+# 주의할점 : (1) tool 메소드에서 타입 꼭 명시 , 변수명:타입명  (2) 루프제한 config={"recursion_limit" : 제한수 }
