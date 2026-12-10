@@ -116,3 +116,30 @@ def rag_chain( contents ):
     answer = lang_chain.invoke( { 'content_text' : content_text , 'contents': contents } )
     # 4. 결과
     return {'질문' : contents , '답변':answer , '참고문서' : results }
+
+#5) 랭그래프에서 사용할 도구 만들기 
+from langchain_core.tools import tool # 랭그래프(에이전트) 에서 제공 하는 기능/도구
+# 5-1) 도구1 # LLM이 사용 가능 하도록 다양한 함수/기능 제공 / MCP( 다른 서버 연결 )
+@tool 
+def search_rag( contents ) :
+    # 중요!!! , """ LLM 이 해당 tool(도구) 사용 해야하는 판단 근거 설명"""
+    """사내 규정, 사내 보안 수칙, 교환 및 반품 정책, 배송 안내 등 내부 문서를 검색할 때 사용합니다."""
+    results = search_chunks( contents ) # 1. LLM 참고할 유사한 청크 찾기 
+    content_text = ""# 2. 청크자료 정리 - 유사도,원문,출처 포함하면 좋다. 
+    for r in results :
+        if r['유사도'] >= 0.35 : # 유사도가 35% 이상이면 사용 
+            content_text += f'-[청크 {r['청크번호']} 유사도:{r['유사도']} 원문:{r['원문']} ] \n'
+    if content_text == "" :
+        return "제공된 문서에서 관련 정보를 찾을 수 없습니다"
+    return content_text 
+
+@tool
+def shipping_fee( order_amount , island  ) :
+    """주문 금액(order_amount)과 제주/도서산간 여부(island)를 받아 최종 배송비 계산할 때 사용합니다."""
+    base_fee = 0 if order_amount >= 50000 else 3000
+    extra_fee = 3000 if island else 0 
+    return f'총 배송비 { base_fee + extra_fee }원(추가비용:{extra_fee}원 )'
+
+##### 여러가지 #tool(함수) 만들어서 LLM 해당 tool 사용해야 할 이유/근거 명시
+tools = [ search_rag , shipping_fee ] # 리스트에 여러개 tool 함수 담아준다.
+LLM_WITH_TOOLS = LLM.bind_tools( tools ) # LLM 사용 가능 하도록 tools(리스트) 전달한다. 
