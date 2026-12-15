@@ -239,7 +239,8 @@ def history_pointer( thread_id:str ) :
     for msg in state.values['messages'] : 
         if msg.type == 'human' : # 메시지 타입이 human 이면 
             history.append( { '역할' : 'user' , '내용' : msg.content} )
-        elif msg.type =='ai' :  # 메시지 타입이 ai 이면 
+        # 메시지 타입이 ai 이면 중간에 도구(tool) 사용한 메시지 제외 
+        elif msg.type =='ai' and not getattr( msg , 'tool_calls' , None ) : 
             text = msg.content[0]['text'] if isinstance( msg.content , list ) else msg.content 
             history.append( { '역할' : 'assistant' , '내용' : text } )
     return { '총메시지수' : len(history)  , '대화목록' : history }
