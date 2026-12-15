@@ -225,7 +225,21 @@ def delete_pointer( thread_id:str ) :
     memory.delete_thread( thread_id )
     return { '상태' , '삭제완료' }
 
-
-
-
-
+# 6-5 ) 세션/스레드 별 대화 내역 전체 조회 * 채팅 화면이 초기화 되는 경우 최초 1번 실행*
+def history_pointer( thread_id:str ) :
+    config = { "configurable" : {'thread_id' : thread_id} }
+    # .get_state( "configurable" : {'thread_id' : 조회할세션} )
+    state = chat_agent_graph.get_state( config )
+    # type:human 사람 , type:ai 답변 
+    # 1) 대화내역이 없으면 
+    if not state.values or 'messages' not in state.values : 
+        return {'총메시지수' : 0 , '대화목록' : [ ] }
+    # 2) 대화내역이 있으면 human 과 ai 구분 
+    history = [ ]
+    for msg in state.values['messages'] : 
+        if msg.type == 'human' : # 메시지 타입이 human 이면 
+            history.append( { '역할' : 'user' , '내용' : msg.content} )
+        elif msg.type =='ai' :  # 메시지 타입이 ai 이면 
+            text = msg.content[0]['text'] if isinstance( msg.content , list ) else msg.content 
+            history.append( { '역할' : 'assistant' , '내용' : text } )
+    return { '총메시지수' : len(history)  , '대화목록' : history }
