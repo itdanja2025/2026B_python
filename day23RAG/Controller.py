@@ -8,12 +8,12 @@ from Service import (
 
 # 6-2) 대화삭제
 @router.delete('/pointer')
-async def delete_pointer( thread_id ) : 
+async def pointer2( thread_id ) : 
     return delete_pointer( thread_id )
 
 # 6) 대화기록 
 @router.post('/pointer') # ?thread_id=방번호 
-async def rag_pointer(body:dict,thread_id): 
+async def pointer(body:dict,thread_id): 
     return rag_pointer( body['contents'], thread_id )
 
 # 5) 랭그래프 
