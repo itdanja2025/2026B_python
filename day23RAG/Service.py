@@ -186,3 +186,36 @@ def rag_agent( contents ) :
     return answer 
 # 실행확인 : 도커에서 PGVECTOR 실행
 # 주의할점 : (1) tool 메소드에서 타입 꼭 명시 , 변수명:타입명  (2) 루프제한 config={"recursion_limit" : 제한수 }
+
+# 6) 채팅 상태 기억하는 에이전트
+# 설치: pip install langgraph-checkpoint-postgres "psycopg[binary]"
+# 6-1) 데이터베이스 연결 , DB_CONFIG : 0-2에서 설정한 db연동값 
+# 트랜잭션 : 여러개의 INSERT/UPDATE/DELETE 하나의 논리로 묶어서 
+#           하나라도 실패하면 ROLLBACK 모두 성공하면 COMMIT 
+from psycopg import Connection
+from psycopg.rows import dict_row # 조회/저장 상태 딕셔너리로 (DB 레코드<-->딕셔너리) 직렬화 
+pg_conn = Connection.connect( **DB_CONFIG , autocommit=True , row_factory = dict_row  )
+
+# 6-2) 랭그래프 대화 상태를 연동한 DB에 저장하고 체크포인트 불러오기 
+from langgraph.checkpoint.postgres import PostgresSaver
+memory = PostgresSaver( pg_conn )
+memory.setup() # 최초 실행시 기록 저장을 위한 체크포인트 테이블 자동 생성 
+# checkpoints: 랭그래프내 각 단계의 스냅샷(상태저장)
+# checkpoint_blobs: 메세지들을 직렬화 하여 바이트로 저장 
+# checkpoint_writes: 노드가 실행되는 동안 발생하는 중간 쓰기 저장
+# checkpoint_migrations: 변경 이력을 관리
+chat_agent_graph = workflow.compile( checkpointer = memory ) # 현재 사용중인 랭그래프 워크플로우 
+# 6-3) 대화 기록 
+def rag_pointer( contents , thread_id:str ) : 
+    result = chat_agent_graph.invoke( 
+        {'messages' : [HumanMessage(content=contents )] } , # 사용자의 질문 
+        # thread_id : 대화 기록에 세션 구분식별자, 주로 회원pk 또는 채팅방번호
+        config={ 'configurable' : {'thread_id' : thread_id } ,  
+                'recursion_limit' : 10  }
+    )
+    answer = result['messages'][-1].content
+    if isinstance( answer , list ) :
+        answer = answer[0]['text']  
+    return {  '세션ID' : thread_id , '질문' : contents , '답변' : answer }
+
+
