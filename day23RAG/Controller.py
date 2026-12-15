@@ -4,7 +4,12 @@ router = APIRouter() # 라우터 객체
 from Service import (
     ingest_doc, search_chunks, 
     rag_gemini, rag_chain, rag_agent,
-    rag_pointer )
+    rag_pointer, delete_pointer )
+
+# 6-2) 대화삭제
+@router.delete('/pointer')
+async def delete_pointer( thread_id ) : 
+    return delete_pointer( thread_id )
 
 # 6) 대화기록 
 @router.post('/pointer') # ?thread_id=방번호 

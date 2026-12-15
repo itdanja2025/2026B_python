@@ -218,4 +218,14 @@ def rag_pointer( contents , thread_id:str ) :
         answer = answer[0]['text']  
     return {  '세션ID' : thread_id , '질문' : contents , '답변' : answer }
 
+# 6-4) 대화 기록 삭제 
+def delete_pointer( thread_id:str ) : 
+    # 대화 메모리에서 특정한 스레드/세션 삭제 
+    # memory.delete_thread( 삭제할스레드값 )
+    memory.delete_thread( thread_id )
+    return { '상태' , '삭제완료' }
+
+
+
+
 
